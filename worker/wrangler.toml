@@ -1,0 +1,7 @@
+name = "notebook-auth"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "8334bddcbcd84b73b3a028eec476aeef"
