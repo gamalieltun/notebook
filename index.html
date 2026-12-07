@@ -111,6 +111,22 @@ button:focus-visible,input:focus-visible,[contenteditable]:focus-visible{outline
 .slash small{color:var(--mute);font-size:13px;margin-left:auto}
 .bmenu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .bmenu .red{color:var(--red)}
+.fig2{flex:1;margin:6px 0}
+.pic{position:relative;border-radius:10px;overflow:hidden;background:var(--side);min-height:60px}
+.pic img{display:block;max-width:100%;max-height:70vh;margin:0 auto;cursor:zoom-in}
+.pic.wait{min-height:180px}.pic.wait img{display:none}.pic.gone img{display:none}
+.badge{position:absolute;left:10px;bottom:10px;background:var(--bg);color:var(--ink);font-size:13px;padding:4px 10px;border-radius:20px;border:1px solid var(--line)}
+.pic.wait .badge,.pic.gone .badge{position:static;display:inline-block;margin:14px}
+.badge.bad{color:var(--red)}
+.cap{font-size:14px;color:var(--mute);padding:6px 2px 2px;outline:none;text-align:center;min-height:1.6em}
+.cap:empty::before{content:attr(data-ph);opacity:0}.blk:hover .cap:empty::before,.cap:focus:empty::before{opacity:1}
+#ed.drop{outline:2px dashed var(--teal);outline-offset:8px;border-radius:8px}
+.addph{margin-top:14px;padding:9px 14px;border:1px solid var(--line);font-size:14px;min-height:40px}
+.addph:hover{border-color:var(--ink)}
+.lb{position:fixed;inset:0;z-index:60;background:rgba(10,10,12,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));cursor:zoom-out}
+.lb img{max-width:100%;max-height:85vh;object-fit:contain;border-radius:6px}
+.lb p{color:#eee;margin:12px 0 0;text-align:center}
+.lb .x{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;color:#fff;font-size:20px}
 .hint{font-size:13px;color:var(--mute);margin-top:22px}
 .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:8px}
 .col{background:var(--side);border-radius:10px;padding:10px;min-height:220px}
@@ -163,7 +179,7 @@ button:focus-visible,input:focus-visible,[contenteditable]:focus-visible{outline
 const $=s=>document.querySelector(s);
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==='on')for(const[ev,f]of Object.entries(v))e.addEventListener(ev,f);else if(n==='text')e.textContent=v;else if(v!==false&&v!=null)e.setAttribute(n,v===true?'':v)}for(const c of k)if(c!=null)e.append(c);return e};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const TYPES=[['p','Text','T','Plain text'],['h1','Heading 1','H1','#'],['h2','Heading 2','H2','##'],['h3','Heading 3','H3','###'],['todo','To-do','☐','[]'],['bullet','Bulleted list','•','-'],['number','Numbered list','1.','1.'],['quote','Quote','"','>'],['callout','Callout','!',''],['code','Code','{}','```'],['divider','Divider','—','---']];
+const TYPES=[['p','Text','T','Plain text'],['h1','Heading 1','H1','#'],['h2','Heading 2','H2','##'],['h3','Heading 3','H3','###'],['todo','To-do','☐','[]'],['bullet','Bulleted list','•','-'],['number','Numbered list','1.','1.'],['quote','Quote','"','>'],['callout','Callout','!',''],['code','Code','{}','```'],['divider','Divider','—','---'],['image','Photo','▣','']];
 const LIST=['todo','bullet','number'];
 const COLS=[['todo','To do','var(--mute)'],['doing','Doing','var(--teal)'],['done','Done','var(--red)']];
 let pages={},cur=null,mode='wait',open=new Set(),q='';
@@ -190,7 +206,8 @@ async function ensureFile(){
   if(fileId)return;
   const find=async q=>(await (await api(API+'files?spaces=drive&fields=files(id,version)&q='+encodeURIComponent(q))).json()).files||[];
   let folder=(await find("name='Notebook' and mimeType='application/vnd.google-apps.folder' and trashed=false"))[0];
-  if(!folder)folder=await (await api(API+'files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Notebook',mimeType:'application/vnd.google-apps.folder'})})).json();
+  if(folder)folderId=folder.id;
+  if(!folder){folder=await (await api(API+'files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Notebook',mimeType:'application/vnd.google-apps.folder'})})).json();folderId=folder.id}
   const f=(await find(`name='notebook.json' and '${folder.id}' in parents and trashed=false`))[0];
   if(f){fileId=f.id;ver=null;return}
   if(!Object.keys(pages).length){pages=JSON.parse(JSON.stringify(STARTER));if(!cur)cur='home'}
@@ -273,6 +290,72 @@ function setup(pg){
     inp,h('button',{text:'Save and connect',on:{click:()=>{const v=inp.value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){inp.focus();setStatus('That does not look like a Client ID');return}clientId=v;ls.set('nb-client',v);tc=null;drawPage();signIn()}}})));
 }
 
+/* ---------- photos ---------- */
+const imgURL={},imgState={};let folderId=null;
+async function getFolder(){
+  if(folderId)return folderId;
+  const r=await (await api(API+'files?spaces=drive&fields=files(id)&q='+encodeURIComponent("name='Notebook' and mimeType='application/vnd.google-apps.folder' and trashed=false"))).json();
+  if(r.files&&r.files[0])return folderId=r.files[0].id;
+  await ensureFile();return folderId;
+}
+async function shrink(file){
+  if(file.type==='image/gif')return file;
+  try{const bmp=await createImageBitmap(file),k=Math.min(1,1800/Math.max(bmp.width,bmp.height));
+    if(k===1&&file.size<600000&&/jpeg|png|webp/.test(file.type))return file;
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',0.85));}catch(e){return file}
+}
+async function addPhotos(files,afterId){
+  const ps=pages[cur]?.blocks;if(!ps)return;
+  files=[...files].filter(f=>f.type.startsWith('image/'));if(!files.length)return;
+  if(!token){setStatus('Connect Google Drive to add photos',['Connect',signIn]);return}
+  let at=afterId?ps.findIndex(b=>b.id===afterId):ps.length-1;
+  const page=cur;
+  for(const f of files){
+    const b={id:uid(),t:'image',x:'',f:null};ps.splice(++at,0,b);
+    imgURL[b.id]=URL.createObjectURL(f);imgState[b.id]='up';
+    drawBlocks();
+    try{
+      const blob=await shrink(f),fid=await getFolder(),bd='nb'+uid(),ext=blob.type==='image/gif'?'gif':blob.type==='image/png'?'png':'jpg';
+      const meta=JSON.stringify({name:`photo-${b.id}.${ext}`,parents:[fid]});
+      const body=new Blob([`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${bd}\r\nContent-Type: ${blob.type||'image/jpeg'}\r\n\r\n`,blob,`\r\n--${bd}--`]);
+      const r=await (await api(UP+'files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body})).json();
+      b.f=r.id;imgURL[r.id]=imgURL[b.id];delete imgState[b.id];
+    }catch(e){imgState[b.id]='fail'}
+    touch(page);if(cur===page)drawBlocks();
+  }
+  const last=ps[at+1];if(!last){const nb={id:uid(),t:'p',x:''};ps.push(nb);touch(page);if(cur===page){drawBlocks()}}
+}
+async function loadImg(fid){
+  if(imgURL[fid]||imgState[fid]==='load'||!token)return;
+  imgState[fid]='load';
+  try{const r=await api(API+`files/${fid}?alt=media`);imgURL[fid]=URL.createObjectURL(await r.blob());delete imgState[fid];
+    document.querySelectorAll(`img[data-f="${fid}"]`).forEach(im=>{im.src=imgURL[fid];im.closest('.pic')?.classList.remove('wait')})}
+  catch(e){imgState[fid]='fail';document.querySelectorAll(`img[data-f="${fid}"]`).forEach(im=>im.closest('.pic')?.classList.add('gone'))}
+}
+function picBlock(w,b){
+  const key=b.f||b.id,src=imgURL[key],st=imgState[b.id];
+  const im=h('img',{alt:b.x||'Photo','data-f':b.f||'',loading:'lazy'});if(src)im.src=src;
+  const pic=h('div',{class:'pic'+(src?'':' wait')+(st==='fail'?' gone':'')},im,
+    st==='up'?h('span',{class:'badge',text:'Uploading…'}):null,
+    st==='fail'?h('span',{class:'badge bad',text:'Upload failed. Delete this block and try again'}):null,
+    !src&&!st?h('span',{class:'badge',text:!b.f?'This photo did not finish uploading. Delete this block and add it again':token?'Loading photo…':'Connect Drive to see this photo'}):null);
+  im.addEventListener('click',()=>{if(im.src)lightbox(im.src,b.x)});
+  const cap=h('div',{class:'cap',contenteditable:'true','data-ph':'Add a caption','aria-label':'Caption'});cap.textContent=b.x||'';
+  cap.addEventListener('input',()=>{b.x=cap.textContent;touch(cur)});
+  cap.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const ps=pages[cur].blocks,nb={id:uid(),t:'p',x:''};ps.splice(ps.indexOf(b)+1,0,nb);touch(cur);drawBlocks();focusBlock(nb.id,0)}});
+  w.append(h('figure',{class:'fig2'},pic,cap));
+  if(b.f&&!src)loadImg(b.f);
+}
+function lightbox(src,cap){const d=h('div',{class:'lb',role:'dialog','aria-label':'Photo'},h('img',{src,alt:cap||'Photo'}),cap?h('p',{text:cap}):null,h('button',{class:'x','aria-label':'Close',text:'✕'}));d.addEventListener('click',()=>d.remove());document.addEventListener('keydown',function k(e){if(e.key==='Escape'){d.remove();document.removeEventListener('keydown',k)}});document.body.append(d)}
+const picker=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',id:'picker'});document.body.append(picker);
+let pickAfter=null;
+picker.addEventListener('change',()=>{const fs=[...picker.files];picker.value='';addPhotos(fs,pickAfter)});
+function pickPhotos(afterId){pickAfter=afterId;picker.click()}
+document.addEventListener('dragover',e=>{if(e.target.closest?.('#ed')&&[...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();$('#ed').classList.add('drop')}});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget||!e.relatedTarget.closest?.('#ed'))$('#ed')?.classList.remove('drop')});
+document.addEventListener('drop',e=>{const ed=e.target.closest?.('#ed');if(!ed||!e.dataTransfer?.files?.length)return;e.preventDefault();ed.classList.remove('drop');const after=e.target.closest('.blk')?.dataset.id;addPhotos(e.dataTransfer.files,after)});
+
 /* ---------- pages ---------- */
 const kids=pid=>Object.entries(pages).filter(([,p])=>(p.parent||null)===pid).map(([id,p])=>({id,...p})).sort((a,b)=>(a.order||0)-(b.order||0));
 const sorted=kids;
@@ -339,7 +422,8 @@ function drawPage(){
   if(subs.length)pg.append(h('div',{class:'subs'},...subs.map(s=>h('button',{on:{click:()=>go(s.id)}},h('span',{class:'dot'+(s.kind==='board'?' board':'')}),document.createTextNode(s.title||'Untitled')))));
   if(p.kind==='board')drawBoard(pg,p);else{
     const ed=h('div',{id:'ed'});pg.append(ed);drawBlocks();
-    pg.append(h('p',{class:'hint',text:'Type / for blocks. Shortcuts: # heading, - list, [] to-do, > quote, 1. numbered. Enter adds a block.'}));
+    pg.append(h('button',{class:'addph',text:'+ Add photo',on:{click:()=>pickPhotos(null)}}));
+    pg.append(h('p',{class:'hint',text:'Type / for blocks. Paste or drag photos in. Shortcuts: # heading, - list, [] to-do, > quote, 1. numbered. Enter adds a block.'}));
   }
 }
 function drawBlocks(){
@@ -349,6 +433,7 @@ function drawBlocks(){
     const w=h('div',{class:'blk'+(b.t==='todo'&&b.c?' done':''),'data-id':b.id,'data-t':b.t});
     w.append(h('button',{class:'hd','aria-label':'Block options',text:'⋮',on:{click:e=>blockMenu(e,b.id)}}));
     if(b.t==='divider'){w.append(h('div',{class:'rule'}));ed.append(w);continue}
+    if(b.t==='image'){picBlock(w,b);ed.append(w);continue}
     if(b.t==='todo'){const cb=h('input',{type:'checkbox','aria-label':'Done'});cb.checked=!!b.c;cb.addEventListener('change',()=>{b.c=cb.checked;w.classList.toggle('done',b.c);touch(cur)});w.append(h('span',{class:'pre'},cb))}
     if(b.t==='bullet')w.append(h('span',{class:'pre',text:'•'}));
     if(b.t==='number')w.append(h('span',{class:'pre',text:n+'.'}));
@@ -360,7 +445,7 @@ const blk=id=>pages[cur].blocks.findIndex(b=>b.id===id);
 function focusBlock(id,pos){const el=document.querySelector(`.blk[data-id="${id}"] .tx`);if(!el)return;el.focus();setCaret(el,pos==null?el.textContent.length:pos)}
 function caret(el){const s=getSelection();if(!s.rangeCount||!el.contains(s.focusNode))return 0;const r=document.createRange();r.selectNodeContents(el);r.setEnd(s.focusNode,s.focusOffset);return r.toString().length}
 function setCaret(el,pos){const r=document.createRange(),s=getSelection();let n=el.firstChild;if(!n){r.setStart(el,0)}else{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let left=pos,node,set=false;while(node=w.nextNode()){if(left<=node.length){r.setStart(node,left);set=true;break}left-=node.length}if(!set)r.selectNodeContents(el),r.collapse(false)}r.collapse(true);s.removeAllRanges();s.addRange(r)}
-function retype(id,t){const b=pages[cur].blocks[blk(id)];b.t=t;if(t==='divider'){b.x='';const i=blk(id);if(!pages[cur].blocks[i+1])pages[cur].blocks.push({id:uid(),t:'p',x:''})}touch(cur);drawBlocks();if(t!=='divider')focusBlock(id);else focusBlock(pages[cur].blocks[blk(id)+1].id,0)}
+function retype(id,t){const b=pages[cur].blocks[blk(id)];if(t==='image'){touch(cur);drawBlocks();pickPhotos(id);return}b.t=t;if(t==='divider'){b.x='';const i=blk(id);if(!pages[cur].blocks[i+1])pages[cur].blocks.push({id:uid(),t:'p',x:''})}touch(cur);drawBlocks();if(t!=='divider')focusBlock(id);else focusBlock(pages[cur].blocks[blk(id)+1].id,0)}
 
 /* ---------- editor events ---------- */
 let slash=null;
@@ -388,13 +473,14 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Backspace'&&pos===0&&!getSelection().toString()){
     if(b.t!=='p'){e.preventDefault();retype(id,'p');focusBlock(id,0);return}
+    if(i>0&&ps[i-1].t==='image'){e.preventDefault();if(!b.x){ps.splice(i,1);touch(cur);drawBlocks();const c=document.querySelector(`.blk[data-id="${ps[i-1].id}"] .cap`);c&&(c.focus(),setCaret(c,c.textContent.length))}return}
     if(i>0){e.preventDefault();let j=i-1;while(j>=0&&ps[j].t==='divider'){ps.splice(j,1);j--}if(j<0){touch(cur);drawBlocks();focusBlock(id,0);return}
       const pr=ps[j],L=(pr.x||'').length;pr.x=(pr.x||'')+b.x;ps.splice(ps.indexOf(b),1);touch(cur);drawBlocks();focusBlock(pr.id,L);return}
   }
-  if(e.key==='ArrowUp'&&pos===0){const pr=[...ps.slice(0,i)].reverse().find(x=>x.t!=='divider');if(pr){e.preventDefault();focusBlock(pr.id)}}
-  if(e.key==='ArrowDown'&&pos===tx.textContent.length){const nx=ps.slice(i+1).find(x=>x.t!=='divider');if(nx){e.preventDefault();focusBlock(nx.id,0)}}
+  if(e.key==='ArrowUp'&&pos===0){const pr=[...ps.slice(0,i)].reverse().find(x=>x.t!=='divider'&&x.t!=='image');if(pr){e.preventDefault();focusBlock(pr.id)}}
+  if(e.key==='ArrowDown'&&pos===tx.textContent.length){const nx=ps.slice(i+1).find(x=>x.t!=='divider'&&x.t!=='image');if(nx){e.preventDefault();focusBlock(nx.id,0)}}
 });
-document.addEventListener('paste',e=>{const tx=e.target.closest?.('[contenteditable]');if(!tx)return;e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
+document.addEventListener('paste',e=>{const tx=e.target.closest?.('[contenteditable]');if(!tx)return;e.preventDefault();const fl=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(fl.length&&tx.closest('#ed')){addPhotos(fl,tx.closest('.blk')?.dataset.id);return}const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
 function place(el,anchor){const r=anchor.getBoundingClientRect(),vv=window.visualViewport,VH=vv?vv.height+vv.offsetTop:innerHeight,VW=vv?vv.width:innerWidth;document.body.append(el);el.style.maxHeight=Math.max(160,Math.min(320,VH*0.45))+'px';const H=el.offsetHeight,W=el.offsetWidth;let top=r.bottom+6;if(top+H>VH-8)top=Math.max(8,r.top-H-6);el.style.top=top+'px';el.style.left=Math.max(8,Math.min(r.left,VW-W-8))+'px'}
 function openSlash(tx,id,f){
   closeMenus();const list=TYPES.filter(t=>t[1].toLowerCase().includes(f)||t[0].startsWith(f));if(!list.length)return;
