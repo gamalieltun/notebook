@@ -12,11 +12,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Notebook">
-<script src="config.js?v=2026-12-07.7"></script>
+<script src="config.js?v=2026-12-07.8"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
 /* Clean, Notion-like: white page, soft grey sidebar, emoji page icons, Inter.
    The content is the interface: no decoration that isn't doing a job. */
@@ -246,7 +246,9 @@ svg{flex:none}
 <style>
 /* Cool yet simple: an app shell (soft grey) holding one floating white page; pastel cover per page; Geist type. */
 :root{--app:light-dark(#f1f1f3,#0c0c0e);--side:transparent;--paper:light-dark(#ffffff,#18181b);--soft:light-dark(#f6f6f7,#202024);--hov:light-dark(rgba(0,0,0,.045),rgba(255,255,255,.06));--hov2:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.09));--line:light-dark(#e6e6e9,#2a2a2f);--ink:light-dark(#3a3a40,#dcdce0);--strong:light-dark(#111114,#f5f5f7);--mute:light-dark(#71717a,#a1a1aa);--faint:light-dark(#a1a1aa,#71717a);--blue:light-dark(#2f6fed,#6b9bff);--bluebg:light-dark(#eaf1ff,#1b2a4a);--r:8px}
-body{background:var(--app);font-family:Geist,Inter,-apple-system,"Segoe UI",system-ui,sans-serif}
+body{background:var(--app);font-family:Geist,Inter,"Noto Sans Myanmar","Myanmar Text",-apple-system,"Segoe UI",system-ui,sans-serif}
+:is(input,textarea,.bt,.ba,#title){font-family:Geist,Inter,"Noto Sans Myanmar","Myanmar Text",sans-serif!important}
+.bcover b{line-height:1.45!important}.book>b,.bcard b{line-height:1.5!important}
 .side{border-right:0;background:transparent}
 .brand{font-size:15px;margin:10px 10px 6px}
 .brand .emo{background:var(--paper);box-shadow:0 0 0 1px var(--line);border-radius:7px;width:26px;height:26px}
@@ -322,7 +324,7 @@ body{background:var(--app);font-family:Geist,Inter,-apple-system,"Segoe UI",syst
 .tag{font-style:normal;padding:2px 8px;border-radius:5px;font-size:13px}
 .rempty{text-align:center;padding:40px 10px;color:var(--mute)}.rempty .emo{font-size:40px}
 @container (max-width:560px){.rstats{grid-template-columns:repeat(2,minmax(0,1fr))}.shelf{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 12px}
-.rtable thead{display:none}.rtable tr{display:grid;grid-template-columns:1fr auto;padding:10px 12px;border-bottom:1px solid var(--line);gap:2px 10px}.rtable td{padding:0;border:0;white-space:normal}.rtable td:nth-child(2){grid-column:1;color:var(--mute);font-size:13px}.rtable td:nth-child(3){grid-column:2;grid-row:1}.rtable td:nth-child(4){grid-column:1/-1}.rtable td:nth-child(5),.rtable td:nth-child(6){display:none}}
+.rtable thead{display:none}.rtable tr{display:grid;grid-template-columns:1fr auto;padding:10px 12px;border-bottom:1px solid var(--line);gap:2px 10px}.rtable td{padding:0;border:0;white-space:normal}.rtable td:nth-child(2){grid-column:1;color:var(--mute);font-size:13px}.rtable td:nth-child(3){display:none}.rtable td:nth-child(4){grid-column:2;grid-row:1}.rtable td:nth-child(5){grid-column:1/-1}.rtable td:nth-child(6),.rtable td:nth-child(7){display:none}}
 .bkw{position:fixed;inset:0;z-index:50;background:rgba(10,10,12,.35);display:flex;justify-content:flex-end;animation:fade .12s}
 .bk{width:min(440px,100%);height:100%;background:var(--paper);box-shadow:-10px 0 30px rgba(0,0,0,.12);display:flex;flex-direction:column;animation:slide .18s ease-out;padding-top:env(safe-area-inset-top,0px)}
 @keyframes slide{from{transform:translateX(24px);opacity:.6}}
@@ -345,7 +347,9 @@ body{background:var(--app);font-family:Geist,Inter,-apple-system,"Segoe UI",syst
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 .chip{height:30px;padding:0 12px;border-radius:15px;background:var(--soft);font-size:13.5px;font-weight:500}
 .chip:hover{background:var(--hov2)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two .fld{margin:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.two .fld{margin:0}
+.days{display:block;color:var(--mute);font-size:13px;margin-top:-6px}
+.bk textarea{font:14px/1.5 Geist,Inter,sans-serif}
 .bkf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:22px;flex-wrap:wrap}
 @media(max-width:760px){
 body{background:var(--paper)}
@@ -508,16 +512,16 @@ function drawReading(pg,p){
   const wrap=h('div',{class:'reading'});pg.append(wrap);
   const render=()=>{
     wrap.textContent='';const view=p.view||'shelf',f=(p._q||'').toLowerCase();
-    const list=p.books.filter(b=>!f||((b.title||'')+' '+(b.author||'')+' '+(b.tags||'')).toLowerCase().includes(f));
+    const list=p.books.filter(b=>!f||((b.title||'')+' '+(b.author||'')+' '+(b.tags||'')+' '+(b.genre||'')+' '+(b.format||'')).toLowerCase().includes(f));
     const q=h('input',{type:'search',class:'rq',placeholder:'Search books','aria-label':'Search books',value:p._q||''});
     q.addEventListener('input',()=>{p._q=q.value;const pos=q.selectionStart;render();const n=wrap.querySelector('.rq');n.focus();n.setSelectionRange(pos,pos)});
     wrap.append(readingStats(p),h('div',{class:'rbar'},
       h('div',{class:'seg',role:'tablist'},...[['shelf','Shelf'],['board','Board'],['list','List']].map(([v,l])=>h('button',{role:'tab','aria-selected':view===v?'true':'false',class:view===v?'on':'',text:l,on:{click:()=>{p.view=v;touch(cur);render()}}}))),
-      q,h('button',{class:'btn pri',on:{click:()=>openBook(p,null)}},ico(I.plus),document.createTextNode('Add book'))));
-    if(!p.books.length){wrap.append(h('div',{class:'rempty'},h('span',{class:'emo',text:'📚'}),h('p',{text:'No books yet. Add the one you are reading now.'})));return}
+      q,h('button',{class:'btn',on:{click:()=>importBooks(p)}},document.createTextNode('Import')),h('button',{class:'btn pri',on:{click:()=>openBook(p,null)}},ico(I.plus),document.createTextNode('Add book'))));
+    if(!p.books.length){wrap.append(h('div',{class:'rempty'},h('span',{class:'emo',text:'📚'}),h('p',{text:'No books yet. Add the one you are reading now, or import a list from a spreadsheet.'})));return}
     if(!list.length){wrap.append(h('p',{class:'hint',text:'No books match.'}));return}
     if(view==='shelf'){
-      for(const[s,label]of ST){const bs=list.filter(b=>b.status===s);if(!bs.length)continue;
+      for(const[s,label]of ST){const bs=list.filter(b=>b.status===s).sort((a,b)=>s==='finished'?(b.end||'').localeCompare(a.end||''):0);if(!bs.length)continue;
         wrap.append(h('h3',{class:'rsec',text:`${label} · ${bs.length}`}),h('div',{class:'shelf'},...bs.map(b=>h('button',{class:'book',on:{click:()=>openBook(p,b.id)}},bookCover(b),h('b',{text:b.title||'Untitled'}),h('small',{text:b.author||' '}),
           b.status==='reading'?h('span',{class:'bar'},h('i',{style:`width:${pct(b)}%`})):null,b.status==='reading'?h('small',{text:b.pages?`${pct(b)}% · page ${b.page||0} of ${b.pages}`:'Add page count'}):null,
           b.status==='finished'?stars(b.rating):null))))}
@@ -534,13 +538,48 @@ function drawReading(pg,p){
     }else{
       const order=Object.fromEntries(ST.map((x,i)=>[x[0],i]));
       const rows=[...list].sort((a,b)=>order[a.status]-order[b.status]||(b.end||'').localeCompare(a.end||'')||(a.title||'').localeCompare(b.title||''));
-      wrap.append(h('div',{class:'tscroll'},h('table',{class:'rtable'},h('thead',{},h('tr',{},...['Title','Author','Status','Progress','Rating','Finished'].map(x=>h('th',{text:x})))),
+      wrap.append(h('div',{class:'tscroll'},h('table',{class:'rtable'},h('thead',{},h('tr',{},...['Title','Author','Genre','Status','Progress','Rating','Finished'].map(x=>h('th',{text:x})))),
         h('tbody',{},...rows.map(b=>{const st=ST.find(x=>x[0]===b.status);return h('tr',{tabindex:'0',on:{click:()=>openBook(p,b.id),keydown:e=>{if(e.key==='Enter')openBook(p,b.id)}}},
-          h('td',{'data-l':'Title'},h('b',{text:b.title||'Untitled'})),h('td',{'data-l':'Author',text:b.author||''}),h('td',{'data-l':'Status'},h('i',{class:'tag',style:`background:${st[2]}`,text:st[1]})),
+          h('td',{'data-l':'Title'},h('b',{text:b.title||'Untitled'})),h('td',{'data-l':'Author',text:b.author||''}),h('td',{'data-l':'Genre',text:[b.genre,b.format].filter(Boolean).join(', ')}),h('td',{'data-l':'Status'},h('i',{class:'tag',style:`background:${st[2]}`,text:st[1]})),
           h('td',{'data-l':'Progress'},h('span',{class:'bar sm'},h('i',{style:`width:${pct(b)}%`})),h('small',{text:pct(b)+'%'})),h('td',{'data-l':'Rating'},b.rating?stars(b.rating):h('small',{text:'–'})),h('td',{'data-l':'Finished',text:b.end?new Date(b.end+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):''}))})))));
     }
   };
   p._render=render;render();
+}
+function parseDate(v){
+  v=String(v||'').trim();if(!v)return '';
+  let m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=v.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return `${y}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`}
+  const d=new Date(v);return isNaN(d)?'':iso(d);
+}
+function parseBooks(text){
+  const lines=String(text).replace(/\r/g,'').split('\n').filter(l=>l.trim());if(!lines.length)return[];
+  const split=l=>l.includes('\t')?l.split('\t'):l.split(/\s{2,}|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x=>x.replace(/^"|"$/g,''));
+  let head=split(lines[0]).map(x=>x.trim().toLowerCase()),rows=lines.slice(1);
+  if(!head.some(x=>x==='title')){head=['title','author','genre','format','status'];rows=lines}
+  const col=(...names)=>head.findIndex(h=>names.some(n=>h===n||h.startsWith(n)));
+  const ix={title:col('title','book'),author:col('author'),genre:col('genre','category'),format:col('format'),status:col('status','shelf'),page:col('current page','page read'),pages:col('pages','total pages','page count'),start:col('start'),end:col('finish','end','date read'),rating:col('rating','my rating'),notes:col('notes','review')};
+  const stMap=s=>{s=(s||'').toLowerCase();return /finish|read$|done|complete/.test(s)&&!/to read|want/.test(s)?'finished':/reading|current|progress/.test(s)?'reading':/stop|dnf|abandon|drop/.test(s)?'dropped':'toread'};
+  return rows.map(l=>{const c=split(l),g=k=>ix[k]>=0?(c[ix[k]]||'').trim():'';
+    const title=g('title');if(!title)return null;
+    const b={id:uid(),title,author:g('author'),genre:g('genre'),format:g('format'),status:stMap(g('status')),pages:parseInt(g('pages'))||0,page:parseInt(g('page'))||0,rating:Math.max(0,Math.min(5,Math.round(parseFloat(g('rating'))||0))),start:parseDate(g('start')),end:parseDate(g('end')),tags:'',notes:g('notes'),added:Date.now()};
+    if(b.status==='finished'&&b.pages)b.page=b.pages;return b}).filter(Boolean);
+}
+function importBooks(p){
+  document.querySelector('.bkw')?.remove();
+  const ta=h('textarea',{rows:'10',placeholder:'Paste rows copied from Google Sheets, Excel or Goodreads. Keep the header row (Title, Author, Status, Pages, Rating, Start Date, Finish Date…).','aria-label':'Books to import'});
+  const info=h('p',{class:'hint'}),go2=h('button',{class:'btn pri',disabled:true},document.createTextNode('Import'));
+  let found=[];
+  const check=()=>{found=parseBooks(ta.value);const ex=new Set(p.books.map(b=>(b.title||'').trim().toLowerCase()));const upd=found.filter(b=>ex.has(b.title.trim().toLowerCase())).length;
+    info.textContent=found.length?`${found.length} book${found.length>1?'s':''} found: ${found.length-upd} new${upd?`, ${upd} already on your shelf will be updated`:''}.`:ta.value.trim()?'No books found. Make sure the first row has a Title column.':'';go2.disabled=!found.length};
+  ta.addEventListener('input',check);
+  go2.addEventListener('click',()=>{for(const nb of found){const old=p.books.find(b=>(b.title||'').trim().toLowerCase()===nb.title.trim().toLowerCase());
+      if(old){for(const k of['author','genre','format','status','pages','page','rating','start','end','notes'])if(nb[k])old[k]=nb[k]}else p.books.push(nb)}
+    touch(cur);w.remove();drawPage();drawTree()});
+  const w=h('div',{class:'bkw'},h('div',{class:'bk',role:'dialog','aria-label':'Import books'},h('div',{class:'bkh'},h('span',{text:'Import books'}),h('button',{class:'ib','aria-label':'Close',on:{click:()=>w.remove()}},ico(I.x))),
+    h('div',{class:'bkb'},h('p',{style:'margin:0 0 10px;color:var(--mute);font-size:14.5px',text:'Copy your table, header row included, and paste it below. Books with the same title are updated instead of added twice.'}),h('label',{class:'fld'},ta),info,h('div',{class:'bkf'},go2))));
+  w.addEventListener('pointerdown',e=>{if(e.target===w)w.remove()});
+  document.body.append(w);ta.focus();
 }
 function setStatusOf(b,s){b.status=s;if(s==='reading'&&!b.start)b.start=iso();if(s==='finished'){if(!b.end)b.end=iso();if(b.pages)b.page=b.pages;if(!b.start)b.start=iso()}}
 function openBook(p,id,status){
@@ -563,7 +602,7 @@ function openBook(p,id,status){
   const prog=()=>{pb.firstChild.style.width=pct(b)+'%';pl.textContent=b.pages?`${pct(b)}%`:'';if(document.activeElement!==pageIn)pageIn.value=String(b.page||0)};
   const bump=n=>h('button',{class:'chip',text:'+'+n,on:{click:()=>{b.page=Math.min(b.pages||1e9,(b.page||0)+n);if(b.status==='toread')setStatusOf(b,'reading');if(b.pages&&b.page>=b.pages)setStatusOf(b,'finished');ch();prog();drawSeg();dates()}}});
   const st=h('div',{class:'stline'});const drawStars=()=>{st.textContent='';st.append(stars(b.rating,v=>{b.rating=v;ch();drawStars()}))};drawStars();
-  const s1=inp('start',{type:'date','aria-label':'Started'}),s2=inp('end',{type:'date','aria-label':'Finished'});
+  const s1=inp('start',{type:'date','aria-label':'Started'}),s2=inp('end',{type:'date','aria-label':'Finished'});const days=h('small',{class:'days'});const dd=()=>{if(b.start&&b.end){const n=Math.round((new Date(b.end+'T12:00')-new Date(b.start+'T12:00'))/864e5);days.textContent=n>=0?`Read in ${n||1} day${n===1||n===0?'':'s'}`:''}else days.textContent=''};s1.addEventListener('input',dd);s2.addEventListener('input',dd);dd();
   const dates=()=>{s1.value=b.start||'';s2.value=b.end||''};
   const notes=h('textarea',{rows:'4',placeholder:'Thoughts, quotes, why you picked it up','aria-label':'Notes'});notes.value=b.notes||'';notes.addEventListener('input',()=>{b.notes=notes.value;ch()});
   const np=h('button',{class:'btn',on:{click:()=>{close();if(b.np&&pages[b.np]){go(b.np);return}const t=TPL.find(x=>x.id==='book'),nid=uid(),sib=kids(cur);pages[nid]={title:b.title||'Book notes',icon:'📖',kind:'doc',parent:cur,order:(sib.length?sib[sib.length-1].order||0:0)+1,created:Date.now(),updated:Date.now(),blocks:t.b().map(x=>({...x,id:uid()}))};const a=pages[nid].blocks.find(x=>x.x==='Author: ');if(a)a.x='Author: '+(b.author||'');b.np=nid;open.add(cur);saveOpen();touch(cur);go(nid)}}},ico(I.page),document.createTextNode(b.np&&pages[b.np]?'Open notes page':'Create notes page'));
@@ -574,8 +613,9 @@ function openBook(p,id,status){
     h('div',{class:'bkb'},coverBox,title,inp('author',{type:'text',placeholder:'Author','aria-label':'Author',class:'ba'}),
       fld('Status',seg),
       h('div',{class:'fld'},h('span',{text:'Progress'}),h('div',{class:'prog'},document.createTextNode('Page '),pageIn,document.createTextNode(' of '),pagesIn,pl),pb,h('div',{class:'chips'},bump(5),bump(10),bump(25),bump(50))),
-      fld('Rating',st),h('div',{class:'two'},fld('Started',s1),fld('Finished',s2)),
-      fld('Tags',inp('tags',{type:'text',placeholder:'e.g. engineering, faith, fiction'})),fld('Notes',notes),
+      fld('Rating',st),h('div',{class:'two'},fld('Started',s1),fld('Finished',s2)),days,
+      h('div',{class:'two'},fld('Genre',inp('genre',{type:'text',placeholder:'e.g. Fiction'})),fld('Format',inp('format',{type:'text',placeholder:'Paper, E-book, Audio'}))),
+      fld('Tags',inp('tags',{type:'text',placeholder:'e.g. engineering, Burmese, favourites'})),fld('Notes',notes),
       h('div',{class:'bkf'},np,del)));
   const w=h('div',{class:'bkw'},panel);prog();
   w.addEventListener('pointerdown',e=>{if(e.target===w)close()});
@@ -1072,7 +1112,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&(e.key==='k'|
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();drawTree()});
 $('#main').addEventListener('scroll',()=>$('#top').classList.toggle('sc',$('#main').scrollTop>4));
 window.addEventListener('pagehide',()=>{saveCache()});
-const BUILD='2026-12-07.7';
+const BUILD='2026-12-07.8';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;
     if(!v||v===BUILD)return;
