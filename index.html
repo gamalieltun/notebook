@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Notebook">
-<script src="config.js?v=2026-12-07.6"></script>
+<script src="config.js?v=2026-12-07.7"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -645,6 +645,15 @@ try{open=new Set(JSON.parse(localStorage.getItem('nb-open')||'[]'))}catch(e){}
 const SCOPE='https://www.googleapis.com/auth/drive.file',API='https://www.googleapis.com/drive/v3/',UP='https://www.googleapis.com/upload/drive/v3/';
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let clientId=(window.NB_CLIENT_ID||ls.get('nb-client')||'').trim();
+const AUTH=(window.NB_AUTH||'').trim().replace(/\/$/,'');
+let renewing=null;
+function workerToken(){
+  if(!AUTH||!ls.get('nb-sess'))return Promise.resolve(false);
+  if(renewing)return renewing;
+  renewing=(async()=>{try{const r=await fetch(AUTH+'/auth/token',{method:'POST',headers:{Authorization:'Bearer '+ls.get('nb-sess')}});
+    if(r.status===401){ls.del('nb-sess');return false}if(!r.ok)return false;const j=await r.json();token=j.access_token;tokenExp=Date.now()+(Number(j.expires_in||3600)-120)*1000;ls.set('nb-tok',JSON.stringify({t:token,e:tokenExp}));if(j.email)ls.set('nb-email',j.email);return true}catch(e){return false}finally{setTimeout(()=>renewing=null,0)}})();
+  return renewing;
+}
 let token=null,tokenExp=0,tc=null,asking=false,fileId=null,ver=null,tomb={},syncing=false,again=false,dirty=false,st=null;
 const STARTER={home:{title:'Home',kind:'doc',parent:null,order:1,created:Date.now(),updated:Date.now(),blocks:[{id:'h1',t:'callout',x:'Your personal notebook, saved to the Notebook folder in your Google Drive. Pages go in the sidebar, nest them with +, and type / inside any page to add headings, to-dos, quotes, code and more.'},{id:'h2',t:'h2',x:'This week'},{id:'h3',t:'todo',x:'Collect proofreading from the 5 helpers for the 2027 Bible readings',c:false},{id:'h4',t:'todo',x:'Confirm Christmas play crew roles',c:false},{id:'h5',t:'todo',x:'Set up web access on TTI-OPENFT-SG',c:false},{id:'h6',t:'h2',x:'Quick notes'},{id:'h7',t:'bullet',x:'Mae Sot trip dates to confirm'},{id:'h8',t:'p',x:''}]},
   board:{title:'Projects board',kind:'board',parent:null,order:2,created:Date.now(),updated:Date.now(),blocks:[{id:'b1',t:'card',x:'TTI Burn-in MES: Python version on server',s:'doing'},{id:'b2',t:'card',x:'Cleanroom ISO 7 quotes',s:'doing'},{id:'b3',t:'card',x:'Deploy gamalieltun.com on Netlify',s:'todo'},{id:'b4',t:'card',x:'Virtual showroom iOS app',s:'todo'},{id:'b5',t:'card',x:'SN@IL system handover',s:'done'}]}};
@@ -689,7 +698,8 @@ function merge(r){
 }
 async function sync(){
   if(!clientId)return;
-  if(!token||Date.now()>tokenExp){setStatus(dirty?'Saved on this device. Not synced':'Not connected to Drive',['Connect Google Drive',signIn]);return}
+  if((!token||Date.now()>tokenExp)&&AUTH&&ls.get('nb-sess')){setStatus('Syncing with Drive…');await workerToken()}
+  if(!token||Date.now()>tokenExp){setStatus(dirty?'Saved on this device. Not synced':'Not connected to Drive',['Sign in with Google',signIn]);return}
   if(syncing){again=true;return}
   syncing=true;
   try{
@@ -704,12 +714,14 @@ async function sync(){
   }catch(e){
     if(e&&e.code===404){fileId=null;ver=null}
     dirty=dirty||true;saveCache();
-    if(e&&e.code===401)setStatus('Drive sign-in expired. Changes kept here',['Reconnect',signIn]);
+    if(e&&e.code===401&&AUTH&&ls.get('nb-sess')){syncing=false;if(await workerToken()){again=false;return sync()}}
+    if(e&&e.code===401)setStatus('Drive sign-in expired. Changes kept here',['Sign in again',signIn]);
     else setStatus('Offline. Changes kept on this device',['Retry',sync]);
   }
   syncing=false;if(again){again=false;sync()}
 }
 function signIn(){
+  if(AUTH){ls.set('nb-ret',location.hash||'');saveCache();location.href=AUTH+'/auth/login?return='+encodeURIComponent(location.origin+location.pathname)+(ls.get('nb-email')?'&hint='+encodeURIComponent(ls.get('nb-email')):'');return}
   if(asking)return;
   if(!clientId){cur=null;drawPage();return}
   if(!window.google?.accounts?.oauth2){setStatus('Loading Google sign-in…');setTimeout(signIn,400);return}
@@ -719,21 +731,24 @@ function signIn(){
     error_callback:()=>{asking=false;setStatus('Google sign-in was blocked or closed',['Try again',signIn])}});
   asking=true;tc.requestAccessToken({prompt:ls.get('nb-signed')?'':'consent'});
 }
-function signOut(){try{if(token)google.accounts.oauth2.revoke(token,()=>{})}catch(e){}token=null;ls.del('nb-tok');ls.del('nb-signed');setStatus('Signed out. This device keeps a copy',['Connect Google Drive',signIn])}
+function signOut(){if(AUTH&&ls.get('nb-sess')){fetch(AUTH+'/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+ls.get('nb-sess')}}).catch(()=>{});ls.del('nb-sess')}try{if(token&&!AUTH)google.accounts.oauth2.revoke(token,()=>{})}catch(e){}token=null;ls.del('nb-tok');ls.del('nb-signed');setStatus('Signed out. This device keeps a copy',['Connect Google Drive',signIn])}
 function exportJson(){const a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify(doc(),null,2)],{type:'application/json'})),download:'notebook-backup.json'});document.body.append(a);a.click();a.remove()}
-document.addEventListener('pointerdown',()=>{if(clientId&&ls.get('nb-signed')&&!asking&&(!token||Date.now()>tokenExp))signIn()},true);
+document.addEventListener('pointerdown',()=>{if(!AUTH&&clientId&&ls.get('nb-signed')&&!asking&&(!token||Date.now()>tokenExp))signIn()},true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&token)sync()});
 setInterval(()=>{if(token&&document.visibilityState==='visible'&&!dirty)sync()},45000);
 window.addEventListener('online',()=>sync());
 function boot(){
   const route=()=>{const m=location.hash.match(/^#p-([a-z0-9-]+)$/);if(m&&pages[m[1]])go(m[1],false)};
   window.addEventListener('hashchange',route);
+  const hm=location.hash.match(/^#nbs=([a-f0-9]{64})$/),he=location.hash.match(/^#nberr=([\w-]+)$/);
+  if(hm||he){if(hm){ls.set('nb-sess',hm[1]);ls.set('nb-signed','1');ls.del('nb-tok')}history.replaceState(null,'',location.pathname+(ls.get('nb-ret')||''));ls.del('nb-ret')}
   loadCache();seed();mode='ready';
   try{const k=JSON.parse(ls.get('nb-tok')||'null');if(k&&k.e>Date.now()){token=k.t;tokenExp=k.e}}catch(e){}
   start();
-  if(!clientId){setStatus('Google Drive not set up',['Set up',()=>{cur=null;drawPage()}]);return}
-  if(token){setStatus('Syncing with Drive…');sync()}
-  else if(ls.get('nb-signed'))setStatus('Tap anywhere to reconnect Drive',['Connect',signIn]);
+  if(!clientId&&!AUTH){setStatus('Google Drive not set up',['Set up',()=>{cur=null;drawPage()}]);return}
+  if(he)setStatus(he[1]==='not_allowed'?'That Google account is not allowed. Use your own':'Google sign-in did not finish',['Sign in with Google',signIn]);
+  else if(token||(AUTH&&ls.get('nb-sess'))){setStatus('Syncing with Drive…');sync()}
+  else if(!AUTH&&ls.get('nb-signed'))setStatus('Tap anywhere to reconnect Drive',['Connect',signIn]);
   else setStatus('Not connected to Drive',['Connect Google Drive',signIn]);
 }
 function start(){
@@ -1057,7 +1072,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&(e.key==='k'|
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();drawTree()});
 $('#main').addEventListener('scroll',()=>$('#top').classList.toggle('sc',$('#main').scrollTop>4));
 window.addEventListener('pagehide',()=>{saveCache()});
-const BUILD='2026-12-07.6';
+const BUILD='2026-12-07.7';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.json()).build;
     if(!v||v===BUILD)return;
