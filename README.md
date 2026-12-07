@@ -3,7 +3,14 @@
 A personal Notion-style notebook: nested pages, a block editor with `/` commands, to-dos and a To do / Doing / Done board. It works on phones, iPads and laptops.
 
 - **Live site:** https://gamalieltun.github.io/notebook/
-- **Where your notes are kept:** `Notebook/notebook.json` in your Google Drive
+- **Where your notes are kept:** in your Google Drive:
+  ```
+  Notebook/
+    notebook.json        all pages and text
+    Photos/
+      <Page title>/      photos from that page (renamed when the page is)
+  ```
+  Deleting a photo or a page sends its files to the Drive bin, where you can restore them for 30 days.
 - **Offline:** each device also keeps a copy, and changes sync to Drive when you're back online.
 
 ## Connect Google Drive (one-time, about 5 minutes)

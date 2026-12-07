@@ -242,6 +242,7 @@ async function sync(){
     if(m.version!==ver){const r=await (await api(API+`files/${fileId}?alt=media`)).json();if(merge(r))up=true;ver=m.version}
     if(up){dirty=false;const r=await (await api(UP+`files/${fileId}?uploadType=media&fields=version`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(doc())})).json();ver=r.version}
     saveCache();setStatus('● Saved to Google Drive',['Export',exportJson],['Sign out',signOut]);
+    setTimeout(tidy,0);
   }catch(e){
     if(e&&e.code===404){fileId=null;ver=null}
     dirty=dirty||true;saveCache();
@@ -290,6 +291,46 @@ function setup(pg){
     inp,h('button',{text:'Save and connect',on:{click:()=>{const v=inp.value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){inp.focus();setStatus('That does not look like a Client ID');return}clientId=v;ls.set('nb-client',v);tc=null;drawPage();signIn()}}})));
 }
 
+/* ---------- Drive folders ---------- */
+let photosId=null,tidying=false,trashQ=[];
+try{trashQ=JSON.parse(ls.get('nb-trash')||'[]')}catch(e){}
+const FOLDER='application/vnd.google-apps.folder';
+const fname=t=>((t||'Untitled').replace(/[\\/:*?"<>|#\n\r\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80))||'Untitled';
+async function mkFolder(name,parent){return (await (await api(API+'files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:FOLDER,parents:[parent]})})).json()).id}
+async function getPhotos(){
+  if(photosId)return photosId;
+  const root=await getFolder();
+  const r=await (await api(API+'files?spaces=drive&fields=files(id)&q='+encodeURIComponent(`name='Photos' and mimeType='${FOLDER}' and '${root}' in parents and trashed=false`))).json();
+  return photosId=(r.files&&r.files[0]?r.files[0].id:await mkFolder('Photos',root));
+}
+async function pageFolder(pid){
+  const p=pages[pid];if(!p)return getPhotos();
+  if(p.pf){try{const m=await (await api(API+`files/${p.pf}?fields=trashed`)).json();if(!m.trashed)return p.pf}catch(e){if(e.code===401)throw e}}
+  const name=fname(p.title);p.pf=await mkFolder(name,await getPhotos());p.pfn=name;touch(pid);return p.pf;
+}
+function trashLater(id){if(id&&!trashQ.includes(id)){trashQ.push(id);ls.set('nb-trash',JSON.stringify(trashQ))}}
+async function tidy(){
+  if(tidying||!token)return;tidying=true;
+  try{
+    while(trashQ.length){const id=trashQ[0];try{await api(API+`files/${id}?fields=id`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})})}catch(e){if(e.code===401)throw e}trashQ.shift();ls.set('nb-trash',JSON.stringify(trashQ))}
+    for(const[id,p]of Object.entries(pages)){
+      if(!p.pf)continue;const want=fname(p.title);
+      if(p.pfn!==want){try{await api(API+`files/${p.pf}?fields=id`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:want})});p.pfn=want;touch(id)}catch(e){if(e.code===401)throw e;if(e.code===404){delete p.pf;delete p.pfn;touch(id)}}}
+    }
+    if(!ls.get('nb-tidy1')){
+      const root=await getFolder();
+      for(const[pid,p]of Object.entries(pages))for(const b of p.blocks||[]){
+        if(b.t!=='image'||!b.f)continue;
+        try{const m=await (await api(API+`files/${b.f}?fields=parents,trashed`)).json();
+          if(!m.trashed&&(m.parents||[]).includes(root)){const to=await pageFolder(pid);await api(API+`files/${b.f}?addParents=${to}&removeParents=${root}&fields=id`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{}'})}}
+        catch(e){if(e.code===401)throw e}
+      }
+      ls.set('nb-tidy1','1');
+    }
+  }catch(e){}
+  tidying=false;
+}
+
 /* ---------- photos ---------- */
 const imgURL={},imgState={};let folderId=null;
 async function getFolder(){
@@ -316,7 +357,7 @@ async function addPhotos(files,afterId){
     imgURL[b.id]=URL.createObjectURL(f);imgState[b.id]='up';
     drawBlocks();
     try{
-      const blob=await shrink(f),fid=await getFolder(),bd='nb'+uid(),ext=blob.type==='image/gif'?'gif':blob.type==='image/png'?'png':'jpg';
+      const blob=await shrink(f),fid=await pageFolder(page),bd='nb'+uid(),ext=blob.type==='image/gif'?'gif':blob.type==='image/png'?'png':'jpg';
       const meta=JSON.stringify({name:`photo-${b.id}.${ext}`,parents:[fid]});
       const body=new Blob([`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${bd}\r\nContent-Type: ${blob.type||'image/jpeg'}\r\n\r\n`,blob,`\r\n--${bd}--`]);
       const r=await (await api(UP+'files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body})).json();
@@ -369,8 +410,8 @@ function newPage(kind,parent=null){
 function descend(id){return [id,...kids(id).flatMap(k=>descend(k.id))]}
 function delPage(id){
   const all=descend(id),p=pages[id];
-  confirmBox(`Delete “${p.title||'Untitled'}”${all.length>1?` and its ${all.length-1} subpage${all.length>2?'s':''}`:''}? This can't be undone.`,()=>{
-    const parent=p.parent;for(const x of all){delete pages[x];tomb[x]=Date.now()}changed();
+  confirmBox(`Delete “${p.title||'Untitled'}”${all.length>1?` and its ${all.length-1} subpage${all.length>2?'s':''}`:''}? Its photo folders go to your Drive bin, where you can restore them for 30 days.`,()=>{
+    const parent=p.parent;for(const x of all){if(pages[x]?.pf)trashLater(pages[x].pf);delete pages[x];tomb[x]=Date.now()}changed();
     cur=parent&&pages[parent]?parent:(sorted(null)[0]?.id||null);drawTree();drawPage();
   });
 }
@@ -495,7 +536,7 @@ function blockMenu(e,id){
     act('Move up',()=>{if(i>0){[ps[i-1],ps[i]]=[ps[i],ps[i-1]];touch(cur);drawBlocks()}}),
     act('Move down',()=>{if(i<ps.length-1){[ps[i+1],ps[i]]=[ps[i],ps[i+1]];touch(cur);drawBlocks()}}),
     h('hr'),...TYPES.filter(t=>t[0]!==ps[i].t).map(t=>act('Turn into '+t[1].toLowerCase(),()=>retype(id,t[0]))),h('hr'),
-    act('Delete block',()=>{ps.splice(i,1);if(!ps.length)ps.push({id:uid(),t:'p',x:''});touch(cur);drawBlocks()},'red'));
+    act('Delete block',()=>{if(ps[i].t==='image'&&ps[i].f)trashLater(ps[i].f);ps.splice(i,1);if(!ps.length)ps.push({id:uid(),t:'p',x:''});touch(cur);drawBlocks()},'red'));
   slash=null;el.dataset.m='1';place(el,e.currentTarget);
 }
 function closeMenus(){document.querySelectorAll('.slash,.bmenu').forEach(x=>x.remove());slash=null}
